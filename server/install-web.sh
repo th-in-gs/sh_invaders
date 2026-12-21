@@ -8,8 +8,9 @@
 # / is cgi-bin/index.cgi: browsers (Accept: text/html) get a small page,
 # everything else gets the installed game at
 # /usr/local/games/sh_invaders.sh, read in place so only one copy
-# exists. Any other path is a static file or a 404. BusyBox httpd, one
-# process per connection, unprivileged and sandboxed by systemd.
+# exists. Requests on port 80 are sent to https first. Any other path is
+# a static file or a 404. BusyBox httpd, one process per connection,
+# unprivileged and sandboxed by systemd.
 set -eu
 
 # Files are installed from this script's own directory, as root. Refuse
@@ -47,6 +48,16 @@ curl -fsS http://127.0.0.1:8080/ | cmp - /usr/local/games/sh_invaders.sh
 curl -fsS -H 'Accept: text/html' http://127.0.0.1:8080/ \
     | cmp - /usr/local/share/sh-invaders/index.html
 
+# Those came from loopback, like TLS. Run the installed CGI once with an
+# address from elsewhere, which is what port 80 sees, and check it sends
+# that off to https instead. The headers are CRLF, so drop the \r.
+if [ "$(REMOTE_ADDR=192.0.2.1 /srv/www/cgi-bin/index.cgi \
+    | sed -n 2p | tr -d '\r')" != 'Location: https://invaders.now/' ]; then
+  echo "install-web.sh: plain HTTP is not redirected to https" >&2
+  exit 1
+fi
+
 ls -lR /srv/www
 systemctl status --no-pager --lines=0 invaders-web.socket
-echo "Web OK: / is the game for curl, the page for browsers"
+echo "Web OK: port 80 redirects to https; / is the game for curl,"
+echo "the page for browsers"

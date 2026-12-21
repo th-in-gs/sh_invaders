@@ -35,10 +35,24 @@ BusyBox httpd runs once per connection, started by a systemd socket on port
 plain request to `127.0.0.1:8080`, so both ports share one handler.
 
 The docroot has no `index.html`, so BusyBox runs `cgi-bin/index.cgi` for `/`.
-It sends the page when the request's `Accept` header contains `text/html`,
-and the game otherwise. Browsers send `text/html`; `curl` sends `*/*`. Both
-files are read in place, so there is one copy of the game on the server.
-Every response carries `Vary: Accept`.
+stunnel is the only thing that ever connects to the loopback port, so a
+request from any other address came in on port 80 and gets `301 Moved
+Permanently` to `https://invaders.now/`. (`REMOTE_ADDR` is the peer address,
+which httpd reads from the socket, not a client header.) Everything from
+loopback, meaning TLS and the install scripts' own checks, is answered: the
+page if the request's `Accept` header contains `text/html`, the game
+otherwise. Browsers send `text/html`; `curl` sends `*/*`. Both files are read
+in place, so there is one copy of the game on the server.
+
+Every response carries `Vary: Accept`, so caches keep the two bodies apart,
+and `Strict-Transport-Security: max-age=31536000`, so a browser that has seen
+the site once uses only https for the next year. Plain HTTP gets the HSTS
+header too and ignores it, as the standard says. No `includeSubDomains`:
+`www.invaders.now` is not this server.
+
+The page names `https://invaders.now/` as its canonical URL. `//` and
+`/cgi-bin/index.cgi` also run the same CGI over TLS, so without that Google
+would see the same page at several addresses.
 
 Any other path is a static file or a 404. certbot's HTTP-01 challenges are
 served this way.
@@ -98,5 +112,6 @@ comparing it with the installed files.
 ```sh
 curl -fsS https://invaders.now/ | cmp - sh_invaders.sh
 curl -fsS -H 'Accept: text/html' https://invaders.now/ | cmp - server/index.html
-curl -sSI https://invaders.now/
+curl -sSI http://invaders.now/            # 301 to https
+curl -sSI https://invaders.now/           # Vary: Accept, HSTS
 ```
