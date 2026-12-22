@@ -2775,6 +2775,10 @@ main() {
         # A slow line wants as few bytes as possible: ASCII's characters
         # are 1 each, where symbols are 2 or 3
         baud=$2 ascii=1
+        # (Shell arithmetic would read a number with a leading 0 as octal)
+        while :; do
+          case $baud in 0?*) baud=${baud#0} ;; *) break ;; esac
+        done
         shift ;;
       *) usage ;;
     esac
