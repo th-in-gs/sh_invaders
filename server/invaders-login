@@ -69,6 +69,7 @@ log_end() {
 trap log_end EXIT
 trap 'kill -TERM "$child" 2>/dev/null; exit 129' HUP
 trap 'kill -TERM "$child" 2>/dev/null; exit 130' INT
+trap 'kill -TERM "$child" 2>/dev/null; exit 131' QUIT
 trap 'kill -TERM "$child" 2>/dev/null; exit 143' TERM
 
 # If sshd closes the pty and exits, this shell is reparented and would

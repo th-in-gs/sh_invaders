@@ -28,7 +28,7 @@ BUSY  sid=146290 time=1793152700 account=play cpu=94
 | `start`, `end` | Seconds since the epoch, UTC |
 | `account` | `game`, `play`, `ascii` or `9600` |
 | `cols`, `rows` | Terminal size from `stty size`, or `0 0` without a terminal |
-| `status` | Game's exit status; 129, 130 or 143 after HUP, INT or TERM |
+| `status` | Game's exit status; 129, 130, 131 or 143 after HUP, INT, QUIT or TERM |
 | `time` | When a login was turned away, seconds since the epoch, UTC |
 | `cpu` | CPU use measured at that login, percent |
 
@@ -144,6 +144,7 @@ log_end() {
 trap log_end EXIT
 trap 'kill -TERM "$child" 2>/dev/null; exit 129' HUP
 trap 'kill -TERM "$child" 2>/dev/null; exit 130' INT
+trap 'kill -TERM "$child" 2>/dev/null; exit 131' QUIT
 trap 'kill -TERM "$child" 2>/dev/null; exit 143' TERM
 
 # If sshd closes the pty and exits, this shell is reparented and would
