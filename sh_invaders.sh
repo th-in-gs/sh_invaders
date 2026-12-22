@@ -1903,6 +1903,11 @@ draw() {
     prev_items="" prev_pieces=""
     # The title screen drew the whole ground line already
     sent_ground=play ground_dirty=0
+    i=0
+    while [ $i -lt $field_w ]; do
+      eval "sent_gnd_$i=15"
+      i=$((i + 1))
+    done
     inv_touched=1
     redraw_all=0
   fi
