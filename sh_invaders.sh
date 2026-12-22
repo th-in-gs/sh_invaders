@@ -993,6 +993,10 @@ end_game() {
   [ $game_over -eq 1 ] && return
   game_over=1
   go_t=0
+  # Another game may have saved a higher score since this one read it
+  hi_was=$hi
+  load_hiscore
+  [ $hi -lt $hi_was ] && hi=$hi_was
   if [ $total -gt $hi ]; then
     hi=$total
     save_hiscore
