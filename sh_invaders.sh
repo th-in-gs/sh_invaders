@@ -41,6 +41,7 @@ CSI="${ESC}["
 old_stty=""     # the terminal's settings, to restore (see init)
 alt_screen=0    # 1 once on the alternate screen
 exit_msg=""     # why the game is exiting, if it has to (see cleanup)
+total=0         # points in this game (see add_points)
 
 field_w=56  # 224 arcade pixels at ~4 pixels per column
 
@@ -60,6 +61,7 @@ field_w=56  # 224 arcade pixels at ~4 pixels per column
 # game ends: quitting, a signal, or the shell stopping on an error (set -u).
 # It keeps the exit status, so an error is still reported as one. A reason
 # for exiting in $exit_msg is shown once the terminal is back to normal.
+# A high score in a game that's cut short is kept too.
 cleanup() {
   rc=$?
   trap - EXIT INT QUIT TERM HUP
@@ -69,6 +71,7 @@ cleanup() {
   if [ -n "$old_stty" ]; then
     stty "$old_stty" 2>/dev/null || stty sane 2>/dev/null || true
   fi
+  [ $total -gt 0 ] && update_hiscore
   if [ -n "$exit_msg" ]; then
     echo "$exit_msg" >&2
   elif [ $rc -ne 0 ] && [ $rc -lt 128 ]; then
@@ -993,14 +996,7 @@ end_game() {
   [ $game_over -eq 1 ] && return
   game_over=1
   go_t=0
-  # Another game may have saved a higher score since this one read it
-  hi_was=$hi
-  load_hiscore
-  [ $hi -lt $hi_was ] && hi=$hi_was
-  if [ $total -gt $hi ]; then
-    hi=$total
-    save_hiscore
-  fi
+  update_hiscore
 }
 
 # Sets $sp to as much of "GAME OVER" as has typed out, letter-spaced (see
@@ -1045,6 +1041,18 @@ load_hiscore() {
   case $hi in
     ''|*[!0-9]*) hi=0 ;;
   esac
+}
+
+# Makes this game's total the high score, if it's higher.
+update_hiscore() {
+  # Another game may have saved a higher score since this one read it
+  hi_was=$hi
+  load_hiscore
+  [ $hi -lt $hi_was ] && hi=$hi_was
+  if [ $total -gt $hi ]; then
+    hi=$total
+    save_hiscore
+  fi
 }
 
 save_hiscore() {

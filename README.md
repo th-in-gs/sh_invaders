@@ -62,7 +62,8 @@ shell.
 | `F`                         | Show or hide the frame rate (top left) |
 | `T`                         | Switch between emoji and plain ASCII   |
 
-The high score is kept in `~/.sh_invaders_hiscore`.
+The high score is kept in `~/.sh_invaders_hiscore`, even if you quit before
+the game is over.
 
 ## Terminal
 
