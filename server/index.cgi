@@ -39,8 +39,8 @@ printf 'Content-Type: %s\r\n' "$type"
 printf 'Content-Length: %d\r\n' "$size"
 # Same URL, two bodies: caches must key on Accept.
 printf 'Vary: Accept\r\n'
-# One year of HTTPS for this browser. Browsers ignore it when it comes
-# over plain HTTP, where the redirect above sends them, so send it always.
+# One year of HTTPS for this browser. (The redirect above doesn't send it:
+# browsers ignore it over plain HTTP.)
 # No includeSubDomains: www.invaders.now is somebody else's server.
 printf 'Strict-Transport-Security: max-age=31536000\r\n'
 printf '\r\n'

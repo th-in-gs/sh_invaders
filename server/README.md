@@ -44,11 +44,11 @@ page if the request's `Accept` header contains `text/html`, the game
 otherwise. Browsers send `text/html`; `curl` sends `*/*`. Both files are read
 in place, so there is one copy of the game on the server.
 
-Every response carries `Vary: Accept`, so caches keep the two bodies apart,
+Both carry `Vary: Accept`, so caches keep the two bodies apart,
 and `Strict-Transport-Security: max-age=31536000`, so a browser that has seen
-the site once uses only https for the next year. Plain HTTP gets the HSTS
-header too and ignores it, as the standard says. No `includeSubDomains`:
-`www.invaders.now` is not this server.
+the site once uses only https for the next year. The redirect from plain HTTP
+has neither: browsers ignore HSTS there, as the standard says. No
+`includeSubDomains`: `www.invaders.now` is not this server.
 
 The page names `https://invaders.now/` as its canonical URL. `//` and
 `/cgi-bin/index.cgi` also run the same CGI over TLS, so without that Google
