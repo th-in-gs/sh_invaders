@@ -246,7 +246,8 @@ answering.
 Journald keeps the events. The whole journal was 50.7 MB when this was
 set up. An event is about 100 bytes; 10,000 sessions add about 1 MB.
 Journald's default size limit applies, so old entries can be discarded
-under pressure. The report prints the window it actually covered.
+under pressure. The report prints the window asked for, so sessions the
+journal no longer has are missing from it without a warning.
 
 ## Checking it
 
