@@ -1,6 +1,9 @@
 # Local scratch space, not part of the project
 /_local/
 
+# Claude Code settings for this machine
+/.claude/
+
 # macOS
 .DS_Store
 .AppleDouble
