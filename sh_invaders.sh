@@ -62,7 +62,7 @@ field_w=56  # 224 arcade pixels at ~4 pixels per column
 # for exiting in $exit_msg is shown once the terminal is back to normal.
 cleanup() {
   rc=$?
-  trap - EXIT INT TERM HUP
+  trap - EXIT INT QUIT TERM HUP
   if [ $alt_screen -eq 1 ]; then
     printf '%s' "${CSI}?25h${CSI}?1049l"   # show the cursor; main screen
   fi
@@ -200,6 +200,7 @@ init() {
   trap cleanup EXIT
   trap 'exit 129' HUP
   trap 'exit 130' INT
+  trap 'exit 131' QUIT
   trap 'exit 143' TERM
   # Non-blocking, unechoed, unbuffered input: reads return immediately
   old_stty=$(stty -g)
