@@ -17,7 +17,8 @@ forces every session into the wrapper whatever the client asks for, and
 turns off forwarding, tunnels and `~/.ssh/rc`.
 
 The wrapper runs the game under ksh, logs each session to the journal,
-and turns new players away while the CPU is 90% busy or more. The game
+turns new players away while the CPU is 90% busy or more, and ends sessions
+where no key has been pressed for five minutes. The game
 accounts' sessions run at a lower CPU weight than everything else, so the
 server stays reachable for maintenance however many people play. See
 [docs/server-sessions.md](../docs/server-sessions.md).

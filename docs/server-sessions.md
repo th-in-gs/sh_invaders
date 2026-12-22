@@ -28,7 +28,7 @@ BUSY  sid=146290 time=1793152700 account=play cpu=94
 | `start`, `end` | Seconds since the epoch, UTC |
 | `account` | `game`, `play`, `ascii` or `9600` |
 | `cols`, `rows` | Terminal size from `stty size`, or `0 0` without a terminal |
-| `status` | Game's exit status; 129, 130, 131 or 143 after HUP, INT, QUIT or TERM |
+| `status` | Game's exit status; 129, 130, 131 or 143 after HUP, INT, QUIT or TERM; 142 if ended for being idle |
 | `time` | When a login was turned away, seconds since the epoch, UTC |
 | `cpu` | CPU use measured at that login, percent |
 
@@ -54,6 +54,15 @@ wrapper. This happens: after a client dies, sshd can close the pty and
 exit, leaving the game running with no terminal. The watchdog watches its
 parent PID. When sshd is gone, it sends TERM to the wrapper, which kills
 the game and logs `END`.
+
+### When nobody is playing
+
+The watchdog also ends a session when no key has been pressed for five
+minutes (`idle_limit`), so abandoned games don't use CPU that other players
+could have. It sends ALRM to the wrapper, which stops the game, prints a
+message and logs `END` with status 142. Every ten seconds it compares the
+clock with the terminal's access time, which Linux updates when a key is
+read, to within 8 seconds. The game itself has no time limit.
 
 ### When the server is busy
 
@@ -146,14 +155,34 @@ trap 'kill -TERM "$child" 2>/dev/null; exit 129' HUP
 trap 'kill -TERM "$child" 2>/dev/null; exit 130' INT
 trap 'kill -TERM "$child" 2>/dev/null; exit 131' QUIT
 trap 'kill -TERM "$child" 2>/dev/null; exit 143' TERM
+# From the watchdog, below. The game puts the screen back before the message.
+trap 'kill -TERM "$child" 2>/dev/null; wait "$child"
+  echo "No keys pressed for a while, so the game has ended. Come back soon!"
+  exit 142' ALRM
 
 # If sshd closes the pty and exits, this shell is reparented and would
 # otherwise keep the game running forever. End the session instead.
+#
+# Also end it once no key has been pressed for idle_limit seconds, as even
+# the title screen uses CPU that other players could have. The kernel sets
+# a terminal's access time when input is read from it (to within 8 seconds).
+idle_limit=300
 parent=$PPID
+tty=$(/usr/bin/tty) || tty=
 (
   exec </dev/null >/dev/null 2>&1
+  checks=0
   while kill -0 "$parent" 2>/dev/null && kill -0 "$session" 2>/dev/null; do
     /usr/bin/sleep 2
+    checks=$((checks + 1))
+    if [ -n "$tty" ] && [ $((checks % 5)) -eq 0 ]; then
+      now=$(/usr/bin/date +%s)
+      last_key=$(/usr/bin/stat -c %X "$tty") || last_key=$now
+      if [ $((now - last_key)) -ge $idle_limit ]; then
+        kill -ALRM "$session"
+        exit
+      fi
+    fi
   done
   if kill -0 "$session" 2>/dev/null && ! kill -0 "$parent" 2>/dev/null; then
     kill -TERM "$session" 2>/dev/null

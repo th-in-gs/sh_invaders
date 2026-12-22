@@ -71,14 +71,34 @@ trap 'kill -TERM "$child" 2>/dev/null; exit 129' HUP
 trap 'kill -TERM "$child" 2>/dev/null; exit 130' INT
 trap 'kill -TERM "$child" 2>/dev/null; exit 131' QUIT
 trap 'kill -TERM "$child" 2>/dev/null; exit 143' TERM
+# From the watchdog, below. The game puts the screen back before the message.
+trap 'kill -TERM "$child" 2>/dev/null; wait "$child"
+  echo "No keys pressed for a while, so the game has ended. Come back soon!"
+  exit 142' ALRM
 
 # If sshd closes the pty and exits, this shell is reparented and would
 # otherwise keep the game running forever. End the session instead.
+#
+# Also end it once no key has been pressed for idle_limit seconds, as even
+# the title screen uses CPU that other players could have. The kernel sets
+# a terminal's access time when input is read from it (to within 8 seconds).
+idle_limit=300
 parent=$PPID
+tty=$(/usr/bin/tty) || tty=
 (
   exec </dev/null >/dev/null 2>&1
+  checks=0
   while kill -0 "$parent" 2>/dev/null && kill -0 "$session" 2>/dev/null; do
     /usr/bin/sleep 2
+    checks=$((checks + 1))
+    if [ -n "$tty" ] && [ $((checks % 5)) -eq 0 ]; then
+      now=$(/usr/bin/date +%s)
+      last_key=$(/usr/bin/stat -c %X "$tty") || last_key=$now
+      if [ $((now - last_key)) -ge $idle_limit ]; then
+        kill -ALRM "$session"
+        exit
+      fi
+    fi
   done
   if kill -0 "$session" 2>/dev/null && ! kill -0 "$parent" 2>/dev/null; then
     kill -TERM "$session" 2>/dev/null
