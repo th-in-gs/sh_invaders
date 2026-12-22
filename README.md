@@ -167,6 +167,7 @@ As in the arcade:
 - The flying saucer appears every 1536 frames once the invaders are low
   enough – and its score depends on how many shots you’ve fired.
 - An extra cannon is awarded at 1500 points.
+- The score has four digits, and goes back to 0000 after 9990.
 - Explosions last as long as the arcade’s, and as in the arcade you can’t
   fire until the explosion has ended.
 
@@ -178,6 +179,8 @@ As in the arcade:
 - Positions are only as fine as a terminal cell. Where the arcade’s
   outcome depends on pixels the game doesn’t have (shots meeting, which
   parts of the ground erode), it’s chosen with the arcade’s frequencies.
+- The high score counts every point, even if the score has gone back to
+  0000 on the way, so it can have five digits.
 - One player only, and no sound apart from the terminal bell when you’re
   hit or win a cannon.
 - Holding a key down to move repeatedly only works thanks to key-repeat.

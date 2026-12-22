@@ -806,6 +806,14 @@ points() {
   esac
 }
 
+# Adds $1 points. As in the arcade, the score has four digits, and goes back
+# to 0000 after 9990 (so the invaders' reload rate starts again too: see
+# reload_bombs). $total doesn't wrap: it's for the high score.
+add_points() {
+  total=$((total + $1))
+  score=$((total % 10000))
+}
+
 spawn_wave() {
   # The arcade starts the first wave's bottom row at Y=120, and later waves
   # lower: 96, 80, 72, 72, 72, 64, 64, 64, then back to 96.
@@ -912,7 +920,7 @@ new_game() {
   fi
   mode=play
   redraw_all=1
-  score=0
+  score=0 total=0   # (see add_points)
   lives=3
   wave=1
   game_over=0
@@ -975,7 +983,8 @@ invaded() {
   end_game
 }
 
-# The game has ended. As in the arcade, the high score is updated at once;
+# The game has ended. As in the arcade, the high score is updated at once
+# (but from the whole total, where the arcade's score may have wrapped);
 # "GAME OVER" is then typed out (once the explosion is over), followed by a
 # pause and the title screen. Not doing it twice matters when invaders land
 # on the last life.
@@ -983,8 +992,8 @@ end_game() {
   [ $game_over -eq 1 ] && return
   game_over=1
   go_t=0
-  if [ $score -gt $hi ]; then
-    hi=$score
+  if [ $total -gt $hi ]; then
+    hi=$total
     save_hiscore
   fi
 }
@@ -1148,7 +1157,7 @@ check_collisions() {
           inv_boom_at="$ir:$ic"
           inv_decode $3
           points "$dk"
-          score=$((score + pts))
+          add_points $pts
           inv_count=$((inv_count - 1))
           inv_events="$inv_events -$inv"
           # The cursor stays on the same invader
@@ -1483,7 +1492,7 @@ update_saucer() {
   # Hit: explosion, then the score in its place; points added as it shows
   if [ $saucer_hit -gt 0 ]; then
     saucer_hit=$((saucer_hit - 1))
-    [ $saucer_hit -eq 72 ] && score=$((score + saucer_pts))
+    [ $saucer_hit -eq 72 ] && add_points $saucer_pts
     if [ $saucer_hit -eq 0 ]; then
       saucer_x=0
       saucer_pending=0
@@ -1903,9 +1912,9 @@ draw() {
     # Score values under their headings, zero-padded like the arcade's
     # (The scores, and the timing below, are items: see todo_add)
     pad4 $score
-    hud="$((hud_row + 1));$sc_x;4; $p4$NL"
+    hud="$((hud_row + 1));$sc_x;${#p4}; $p4$NL"
     pad4 $hi
-    hud="$hud$((hud_row + 1));$((hi_x + 2));4; $p4$NL"
+    hud="$hud$((hud_row + 1));$((hi_x + 2));${#p4}; $p4$NL"
     # Right-justified under WAVE, mirroring the score under SCORE
     hud="$hud$((hud_row + 1));$((wv_x + 4 - ${#wave}));${#wave}; $wave$NL"
     # With F, timing in the window's top-left corner (6 columns are free
